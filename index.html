@@ -2416,6 +2416,7 @@
               </div>
             `;
           }).join('');
+          bstNeigFill(resultsEl);
         },
         (err) => {
           let msg = `Standort konnte nicht ermittelt werden (Code ${err.code}: ${err.message}).`;
@@ -2922,7 +2923,58 @@
     // Link zum Bahnhofsplan (DB InfraGO, über trassenfinder.de) — nur für deutsche Betriebsstellen.
     function bstPlanLink(code, land) {
       if (land !== 'DE' || !code) return '';
-      return `<a class="btn-add" style="display: block; width: auto; margin: 8px 0 0; padding: 8px 12px; text-align: center; text-decoration: none; font-size: 0.9rem;" href="https://trassenfinder.de/apn/${encodeURIComponent(String(code).trim())}" target="_blank" rel="noopener noreferrer">Bahnhofsplan anzeigen</a>`;
+      return `<a class="btn-add" style="display: block; width: auto; margin: 8px 0 0; padding: 8px 12px; text-align: center; text-decoration: none; font-size: 0.9rem;" href="https://trassenfinder.de/apn/${encodeURIComponent(String(code).trim())}" target="_blank" rel="noopener noreferrer">Bahnhofsplan anzeigen</a><div class="bst-neig" data-code="${bstEscapeHtml(String(code))}"></div>`;
+    }
+
+    // ---- Neigungen (aus den Streckenbüchern, automatisch extrahiert) ----
+    let bstNeigData = null, bstNeigPromise = null;
+    function bstNeigLoad() {
+      if (bstNeigData) return Promise.resolve(bstNeigData);
+      if (!bstNeigPromise) {
+        bstNeigPromise = fetch('data/neigungen-de.json')
+          .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+          .then(j => (bstNeigData = j))
+          .catch(() => { bstNeigPromise = null; return null; });
+      }
+      return bstNeigPromise;
+    }
+    function bstNeigFmtDate(iso) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+      return m ? `${m[3]}.${m[2]}.${m[1]}` : (iso || '');
+    }
+    function bstNeigHtml(rows, quellen) {
+      const stands = [...new Set(rows.map(r => r[6]))].map(i => quellen[i]);
+      const standTxt = stands.map(q => `${bstEscapeHtml(q[0])}${q[2] ? ', Str. ' + bstEscapeHtml(q[2]) : ''}, gültig ab ${bstNeigFmtDate(q[1])}`).join('; ');
+      const items = rows.map(r => {
+        const [gleis, von, bis, p, text, flag] = r;
+        const abschn = (von || bis) ? `${bstEscapeHtml(von || '…')} – ${bstEscapeHtml(bis || '…')}` : '';
+        return `<div style="padding: 6px 0; border-top: 1px solid var(--border, #ddd); font-size: 0.85rem;">
+          <div><strong>${p === null ? 'Mehrere Werte' : String(p).replace('.', ',') + ' ‰'}</strong>${flag ? ' <span title="Bei der automatischen Auswertung auffällig – bitte im Streckenbuch prüfen">(prüfen)</span>' : ''} · ${bstEscapeHtml(gleis || 'Gleisangabe fehlt')}</div>
+          ${abschn ? `<div style="opacity: 0.8;">${abschn}</div>` : ''}
+          <div style="opacity: ${p === null ? 1 : 0.7};">Original: ${bstEscapeHtml(text)}</div>
+        </div>`;
+      }).join('');
+      return `<details style="margin: 8px 0 0;">
+        <summary style="cursor: pointer; padding: 8px 12px; font-size: 0.9rem;">Neigungen (${rows.length})</summary>
+        <div style="padding: 4px 4px 0;">
+          <div style="font-size: 0.8rem; opacity: 0.8; padding-bottom: 6px;">Automatisch aus den Streckenbüchern ausgelesen, nicht fachlich geprüft. Maßgebend sind die Originalunterlagen. Stand: ${standTxt}. Richtungsangaben (steigt/fällt) wie im Original.</div>
+          ${items}
+        </div>
+      </details>`;
+    }
+    function bstNeigFill(container) {
+      const slots = container.querySelectorAll('.bst-neig[data-code]');
+      if (!slots.length) return;
+      bstNeigLoad().then(data => {
+        if (!data) return;
+        slots.forEach(el => {
+          if (!el.isConnected || el.dataset.filled) return;
+          const code = el.dataset.code;
+          const rows = data.d[code] || data.d[code.trim()];
+          el.dataset.filled = '1';
+          if (rows && rows.length) el.innerHTML = bstNeigHtml(rows, data.q);
+        });
+      });
     }
 
     function bstSearchRanked(q) {
@@ -3957,6 +4009,7 @@
             </div>
           `;
         }).join('');
+        bstNeigFill(resultsEl);
 
         if (q && matches.length === 0) {
           resultsEl.innerHTML = `<div class="bst-empty">Keine Treffer für "${bstEscapeHtml(q)}".</div>`;
