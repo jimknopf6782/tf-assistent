@@ -1277,7 +1277,11 @@
       <div id="bst-status" class="bst-status-line">Wird beim ersten Öffnen geladen …</div>
       <div id="bst-results"></div>
 
-      <div class="bst-data-stand">Stand: DE 31.08.2026 · AT 30.06.2026</div>
+      <div class="bst-data-stand">
+        <div><strong>Datenstände:</strong></div>
+        <div>Betriebsstellenliste: DE 31.08.2026 · AT 30.06.2026</div>
+        <div id="bst-sb-stand"></div>
+      </div>
     </div>
 
     <!-- Modul 5: Fahrtenbuch -->
@@ -2943,8 +2947,6 @@
       return m ? `${m[3]}.${m[2]}.${m[1]}` : (iso || '');
     }
     function bstNeigHtml(rows, quellen) {
-      const stands = [...new Set(rows.map(r => r[6]))].map(i => quellen[i]);
-      const standTxt = stands.map(q => `${bstEscapeHtml(q[0])}${q[2] ? ', Str. ' + bstEscapeHtml(q[2]) : ''}, gültig ab ${bstNeigFmtDate(q[1])}`).join('; ');
       const items = rows.map(r => {
         const [gleis, von, bis, p, text, flag] = r;
         const abschn = (von || bis) ? `${bstEscapeHtml(von || '…')} – ${bstEscapeHtml(bis || '…')}` : '';
@@ -2957,7 +2959,7 @@
       return `<details style="margin: 8px 0 0;">
         <summary style="cursor: pointer; padding: 8px 12px; font-size: 0.9rem;">Neigungen (${rows.length})</summary>
         <div style="padding: 4px 4px 0;">
-          <div style="font-size: 0.8rem; opacity: 0.8; padding-bottom: 6px;">Automatisch aus den Streckenbüchern ausgelesen, nicht fachlich geprüft. Maßgebend sind die Originalunterlagen. Stand: ${standTxt}. Richtungsangaben (steigt/fällt) wie im Original.</div>
+          <div style="font-size: 0.8rem; opacity: 0.8; padding-bottom: 6px;">Automatisch aus den Streckenbüchern ausgelesen, nicht fachlich geprüft. Maßgebend sind die Originalunterlagen. Richtungsangaben (steigt/fällt) wie im Original.</div>
           ${items}
         </div>
       </details>`;
@@ -2975,22 +2977,33 @@
     }
     function bstSbHtml(rows, sb) {
       const tels = [...new Set(rows.map(r => r[0]).filter(Boolean))];
+      // Nur Seiten mit Streckennummer (die übrigen sind Querverweise); gibt es keine, alle zeigen.
+      const mitStrecke = rows.filter(r => r[2]);
+      const list = mitStrecke.length ? mitStrecke : rows;
       const seen = new Set();
       const pages = [];
-      rows.forEach(r => {
-        const key = r[1] + '|' + (r[3] || r[4]);
+      list.forEach(r => {
+        const key = r[1] + '|' + r[2] + '|' + (r[3] || r[4]);
         if (seen.has(key)) return;
         seen.add(key);
         const seite = r[3] ? 'S. ' + r[3] + (String(r[4]) !== String(r[3]) ? ' (PDF-S. ' + r[4] + ')' : '') : 'PDF-S. ' + r[4];
         pages.push(`${bstEscapeHtml(r[1].replace('_', ' '))}${r[2] ? ', Str. ' + bstEscapeHtml(r[2]) : ''}, ${seite}`);
       });
       const shown = pages.slice(0, 5);
-      const stands = [...new Set(rows.map(r => r[1]))].map(g => `${g.replace('_', ' ')} ${bstNeigFmtDate(sb.b[g])}`).join(', ');
       return `<div style="margin: 8px 0 0; font-size: 0.85rem;">
         ${tels.length ? `<div><strong>Telefon (Langwahl):</strong> ${tels.map(bstEscapeHtml).join(' · ')}</div>` : ''}
         <div><strong>Streckenbuch:</strong> ${shown.join(' · ')}${pages.length > shown.length ? ` · +${pages.length - shown.length} weitere` : ''}</div>
-        <div style="opacity: 0.7; font-size: 0.8rem;">Ausgabe: ${bstEscapeHtml(stands)}. Automatisch ausgelesen, nicht geprüft.</div>
       </div>`;
+    }
+    function bstSbFillStand() {
+      bstSbLoad().then(sb => {
+        const el = document.getElementById('bst-sb-stand');
+        if (!sb || !el) return;
+        const byDate = {};
+        Object.keys(sb.b).sort().forEach(g => { (byDate[sb.b[g]] = byDate[sb.b[g]] || []).push(g.replace('_', ' ')); });
+        el.textContent = 'Streckenbücher: ' + Object.keys(byDate).sort()
+          .map(d => `${byDate[d].join(', ')} ${bstNeigFmtDate(d)}`).join(' · ');
+      });
     }
     function bstNeigFill(container) {
       const slots = container.querySelectorAll('.bst-neig[data-code]');
@@ -3949,6 +3962,7 @@
     }
 
     function bstEnsureLoaded() {
+      bstSbFillStand();
       if (bstData || bstLoading) return;
       bstLoading = true;
       const statusEl = document.getElementById('bst-status');
