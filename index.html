@@ -2950,10 +2950,11 @@
       const items = rows.map(r => {
         const [gleis, von, bis, p, text, flag] = r;
         const abschn = (von || bis) ? `${bstEscapeHtml(von || '…')} – ${bstEscapeHtml(bis || '…')}` : '';
+        const kopf = [p === null ? 'Mehrere Werte' : String(p).replace('.', ',') + ' ‰'];
         return `<div style="padding: 6px 0; border-top: 1px solid var(--border, #ddd); font-size: 0.85rem;">
-          <div><strong>${p === null ? 'Mehrere Werte' : String(p).replace('.', ',') + ' ‰'}</strong>${flag ? ' <span title="Bei der automatischen Auswertung auffällig – bitte im Streckenbuch prüfen">(prüfen)</span>' : ''} · ${bstEscapeHtml(gleis || 'Gleisangabe fehlt')}</div>
+          <div><strong>${kopf[0]}</strong>${flag ? ' <span title="Bei der automatischen Auswertung auffällig – bitte im Streckenbuch prüfen">(prüfen)</span>' : ''} · ${bstEscapeHtml(gleis || 'Gleisangabe fehlt')}${(p !== null && text) ? ' · ' + bstEscapeHtml(text) : ''}</div>
           ${abschn ? `<div style="opacity: 0.8;">${abschn}</div>` : ''}
-          <div style="opacity: ${p === null ? 1 : 0.7};">Original: ${bstEscapeHtml(text)}</div>
+          ${(p === null && text) ? `<div>Original: ${bstEscapeHtml(text)}</div>` : ''}
         </div>`;
       }).join('');
       return `<details style="margin: 8px 0 0;">
@@ -3003,6 +3004,15 @@
         Object.keys(sb.b).sort().forEach(g => { (byDate[sb.b[g]] = byDate[sb.b[g]] || []).push(g.replace('_', ' ')); });
         el.textContent = 'Streckenbücher: ' + Object.keys(byDate).sort()
           .map(d => `${byDate[d].join(', ')} ${bstNeigFmtDate(d)}`).join(' · ');
+        const byOff = {};
+        Object.keys(sb.o || {}).sort().forEach(g => { (byOff[sb.o[g]] = byOff[sb.o[g]] || []).push(g.replace('_', ' ')); });
+        const offTxt = Object.keys(byOff).filter(o => +o > 0).sort((a, b) => a - b)
+          .map(o => `${byOff[o].join(', ')}: +${o}`).join(' · ');
+        if (offTxt) {
+          const n = document.createElement('div');
+          n.textContent = 'S. = gedruckte Seitenzahl im Buch. Im PDF-Viewer entsprechend weiterblättern (' + offTxt + ').';
+          el.parentNode.appendChild(n);
+        }
       });
     }
     function bstNeigFill(container) {
