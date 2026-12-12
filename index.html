@@ -2728,14 +2728,24 @@
             if (found === -1) { i++; continue; }
             // reine Fahrzeit zwischen Von und Bis (Standzeiten an eventuellen
             // Zwischenstopps dazwischen nicht mitzählen).
+            // Letzte Abfahrt am Von-Ort vor dem Bis-Punkt (Rangieren davor zählt nicht).
+            let i0 = i;
+            for (let k = found - 1; k > i; k--) {
+              if ((entries[k].type === 'start' || entries[k].type === 'durch') && entries[k].ort.code === route.von) { i0 = k; break; }
+            }
             let fahrzeitMs = 0;
-            for (let k = i; k < found; k++) {
+            for (let k = i0; k < found; k++) {
               if (entries[k].type === 'stopp') continue; // Standzeit nicht zählen ('start' und 'durch' = Fahrt)
               fahrzeitMs += new Date(entries[k + 1].time) - new Date(entries[k].time);
             }
-            const schonErfasst = route.fahrten.some(f => f.datum === entries[i].time);
-            if (!schonErfasst) {
-              route.fahrten.push({ fahrzeitMs, datum: entries[i].time });
+            // Schon erfasste Fahrt (auch mit altem, früherem Startzeitpunkt) wird korrigiert statt doppelt angelegt.
+            const tA = new Date(entries[i].time).getTime(), tB = new Date(entries[found].time).getTime();
+            const vorh = route.fahrten.find(f => { const t = new Date(f.datum).getTime(); return t >= tA && t <= tB; });
+            if (!vorh) {
+              route.fahrten.push({ fahrzeitMs, datum: entries[i0].time });
+              changed = true;
+            } else if (vorh.fahrzeitMs !== fahrzeitMs || vorh.datum !== entries[i0].time) {
+              vorh.fahrzeitMs = fahrzeitMs; vorh.datum = entries[i0].time;
               changed = true;
             }
             i = found + 1; // weitersuchen, falls dieselbe Teilstrecke in der Schicht nochmal vorkommt
@@ -3107,12 +3117,17 @@
             if ((entries[j].type === 'stopp' || entries[j].type === 'ende' || entries[j].type === 'durch') && entries[j].ort.code === bis) { found = j; break; }
           }
           if (found === -1) { i++; continue; }
+          // Letzte Abfahrt am Von-Ort vor dem Bis-Punkt (Rangieren davor zählt nicht).
+          let i0 = i;
+          for (let k = found - 1; k > i; k--) {
+            if ((entries[k].type === 'start' || entries[k].type === 'durch') && entries[k].ort.code === von) { i0 = k; break; }
+          }
           let fahrzeitMs = 0;
-          for (let k = i; k < found; k++) {
+          for (let k = i0; k < found; k++) {
             if (entries[k].type === 'stopp') continue; // Standzeit nicht zählen
             fahrzeitMs += new Date(entries[k + 1].time) - new Date(entries[k].time);
           }
-          out.push({ fahrzeitMs, datum: entries[i].time });
+          out.push({ fahrzeitMs, datum: entries[i0].time });
           i = found + 1;
         }
       });
@@ -3145,7 +3160,13 @@
             const key = vonC + '\u0001' + bisC;
             if (seen.has(key)) continue;
             seen.add(key);
-            const ms = D[j] - D[i];
+            // Wurde am Von-Ort zwischendurch gestoppt und weitergefahren (z. B. Rangieren
+            // vor der eigentlichen Abfahrt), zählt erst die letzte Abfahrt dort.
+            let i2 = i;
+            for (let k = j - 1; k > i; k--) {
+              if ((e[k].type === 'start' || e[k].type === 'durch') && e[k].ort.code === vonC) { i2 = k; break; }
+            }
+            const ms = D[j] - D[i2];
             let st = stats.get(key);
             if (!st) { st = { von: vonC, bis: bisC, n: 0, sum: 0, min: Infinity, max: 0 }; stats.set(key, st); }
             st.n++; st.sum += ms; st.min = Math.min(st.min, ms); st.max = Math.max(st.max, ms);
