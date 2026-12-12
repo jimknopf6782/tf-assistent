@@ -343,7 +343,7 @@
     }
 
     /* Bremszettel-Tabelle (Modul 3) */
-    .bz-gp { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .bz-table td.x { background: repeating-linear-gradient(45deg, transparent 0 6px, var(--border) 6px 7px); }
     .bz-table { width: 100%; border-collapse: collapse; table-layout: fixed; border: 1px solid var(--border); }
     .bz-table td, .bz-table th { border: 1px solid var(--border); padding: 0; }
     .bz-table th { font-weight: 600; font-size: 0.85rem; padding: 7px 2px; text-align: center; background: var(--card-bg); }
@@ -1210,21 +1210,7 @@
       </div>
 
       <div class="section-card">
-        <div class="section-title"><span>2. Bremsgewicht Wagenzug</span></div>
-        <div class="bz-gp">
-          <div>
-            <label for="b408-wagen-g">G (t)</label>
-            <input type="text" id="b408-wagen-g" placeholder="z. B. 1521" inputmode="numeric" oninput="b408Update()" enterkeyhint="next" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('b408-wagen-p').focus();}">
-          </div>
-          <div>
-            <label for="b408-wagen-p">P (t)</label>
-            <input type="text" id="b408-wagen-p" placeholder="z. B. 820" inputmode="numeric" oninput="b408Update()" enterkeyhint="next" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('b408-wagen-gewicht').focus();}">
-          </div>
-        </div>
-      </div>
-
-      <div class="section-card">
-        <div class="section-title"><span>3. Bremszettel</span></div>
+        <div class="section-title"><span>2. Bremszettel</span></div>
 
         <div class="rule-switcher" style="margin-top: 0; margin-bottom: 12px;">
           <button id="b408-rule-ril" class="rule-btn active" onclick="b408SetRuleMode('RIL')">Ril 408</button>
@@ -1236,21 +1222,27 @@
           <tr><th><small>Sp. 4</small>Wagenzug</th><th><small>Sp. 5</small>Tfz</th><th><small>Sp. 6</small>Gesamt</th></tr>
           <tr><td class="h" colspan="3">Gewicht [t]</td></tr>
           <tr>
-            <td><input class="bz-in" type="text" id="b408-wagen-gewicht" inputmode="numeric" oninput="b408AutoCheckMass()" enterkeyhint="next" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('b408-wagen-achsen').focus();}"></td>
+            <td><input class="bz-in" type="text" id="b408-wagen-gewicht" inputmode="numeric" oninput="b408AutoCheckMass()" enterkeyhint="next" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('b408-wagen-laenge').focus();}"></td>
             <td class="c" id="bz-g5">–</td><td class="c" id="bz-g6">–</td>
-          </tr>
-          <tr><td class="h" colspan="3">Bremsgewicht [t]</td></tr>
-          <tr><td class="c" id="bz-b4">–</td><td class="c" id="bz-b5">–</td><td class="c" id="bz-b6">–</td></tr>
-          <tr><td class="h" colspan="3">Achsen</td></tr>
-          <tr>
-            <td><input class="bz-in" type="text" id="b408-wagen-achsen" inputmode="numeric" oninput="b408Update()" enterkeyhint="next" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('b408-wagen-laenge').focus();}"></td>
-            <td class="c" id="bz-a5">–</td><td class="c" id="bz-a6">–</td>
           </tr>
           <tr><td class="h" colspan="3">Länge [m]</td></tr>
           <tr>
-            <td><input class="bz-in" type="text" id="b408-wagen-laenge" inputmode="decimal" oninput="b408Update()" enterkeyhint="done" onkeydown="if(event.key==='Enter')this.blur()"></td>
+            <td><input class="bz-in" type="text" id="b408-wagen-laenge" inputmode="decimal" oninput="b408Update()" enterkeyhint="next" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('b408-wagen-achsen').focus();}"></td>
             <td class="c" id="bz-l5">–</td><td class="c" id="bz-l6">–</td>
           </tr>
+          <tr><td class="h" colspan="3">Achsen</td></tr>
+          <tr>
+            <td><input class="bz-in" type="text" id="b408-wagen-achsen" inputmode="numeric" oninput="b408Update()" enterkeyhint="next" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('b408-wagen-g').focus();}"></td>
+            <td class="c" id="bz-a5">–</td><td class="c" id="bz-a6">–</td>
+          </tr>
+          <tr><td class="h" colspan="3">Bremsgewicht Wagenzug [t]: G | P</td></tr>
+          <tr>
+            <td><input class="bz-in" type="text" id="b408-wagen-g" placeholder="G" inputmode="numeric" oninput="b408Update()" enterkeyhint="next" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('b408-wagen-p').focus();}"></td>
+            <td><input class="bz-in" type="text" id="b408-wagen-p" placeholder="P" inputmode="numeric" oninput="b408Update()" enterkeyhint="done" onkeydown="if(event.key==='Enter')this.blur()"></td>
+            <td class="x"></td>
+          </tr>
+          <tr><td class="h" colspan="3">Wirksames Bremsgewicht [t]</td></tr>
+          <tr><td class="c" id="bz-b4">–</td><td class="c" id="bz-b5">–</td><td class="c" id="bz-b6">–</td></tr>
           <tr><td class="r" colspan="3"><div><span>Vorhandene Bremshundertstel</span><b id="b408-res-prozent" class="bz-main">–</b></div></td></tr>
           <tr><td class="r" colspan="3"><div><span>Erforderlich gebremste Achsen</span><b id="bz-erf">–</b></div></td></tr>
         </table>
