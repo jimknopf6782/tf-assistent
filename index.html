@@ -342,21 +342,17 @@
       color: var(--accent);
     }
 
-    /* Bremszettel-Tabelle (Modul 3) */
-    .bz-table td.x { background: repeating-linear-gradient(45deg, transparent 0 6px, var(--border) 6px 7px); }
-    .bz-table { width: 100%; border-collapse: collapse; table-layout: fixed; border: 1px solid var(--border); }
+    /* Bremszettel-Ausgabe (Modul 3) */
+    .bz-table { width: 100%; border-collapse: collapse; table-layout: fixed; border: 1px solid var(--border); margin-top: 14px; }
     .bz-table td, .bz-table th { border: 1px solid var(--border); padding: 0; }
     .bz-table th { font-weight: 600; font-size: 0.85rem; padding: 7px 2px; text-align: center; background: var(--card-bg); }
     .bz-table th small { display: block; font-weight: 400; color: var(--text-muted); font-size: 0.7rem; }
-    .bz-table td.h { background: var(--card-bg); font-size: 0.78rem; color: var(--text-muted); padding: 4px 8px; }
-    .bz-table td.c { text-align: center; font-weight: 600; font-size: 1.1rem; height: 46px; background: var(--card-bg); }
-    .bz-table input.bz-in { width: 100%; height: 46px; padding: 0; border: 0; border-radius: 0; background: transparent; text-align: center; font-size: 1.1rem; font-weight: 600; }
-    .bz-table td.r { padding: 10px 12px; }
+    .bz-table td.h { background: var(--card-bg); font-size: 0.78rem; color: var(--text-muted); padding: 4px 8px; text-align: left; }
+    .bz-table td.c { text-align: center; font-weight: 600; font-size: 1.1rem; height: 46px; }
+    .bz-table td.r { padding: 10px 12px; text-align: left; }
     .bz-table td.r div { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.85rem; }
-    .bz-table td.r b { font-size: 1.35rem; font-weight: 700; white-space: nowrap; }
     .bz-table td.r span { flex: 1 1 auto; min-width: 0; }
-    .bz-table td.r b.bz-main { color: var(--accent); font-size: 1.7rem; }
-    .result-longabzug { margin-top: 10px; font-size: 0.8rem; color: var(--text-muted); text-align: center; }
+    .bz-table td.r b { font-size: 1.35rem; font-weight: 700; white-space: nowrap; }
 
     .section-card {
       background: var(--input-bg);
@@ -1210,46 +1206,62 @@
       </div>
 
       <div class="section-card">
-        <div class="section-title"><span>2. Bremszettel</span></div>
+        <div class="section-title"><span>2. Wagenzugdaten</span></div>
 
-        <div class="rule-switcher" style="margin-top: 0; margin-bottom: 12px;">
+        <div class="form-group">
+          <label for="b408-wagen-gewicht">Wagenzuggewicht (t)</label>
+          <input type="text" id="b408-wagen-gewicht" placeholder="z. B. 950" inputmode="numeric" oninput="b408AutoCheckMass()" enterkeyhint="next" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('b408-wagen-laenge').focus();}">
+        </div>
+
+        <div class="form-group">
+          <label for="b408-wagen-laenge">Wagenzuglänge (m)</label>
+          <input type="text" id="b408-wagen-laenge" placeholder="z. B. 520" inputmode="decimal" enterkeyhint="next" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('b408-wagen-achsen').focus();}">
+        </div>
+
+        <div class="form-group">
+          <label for="b408-wagen-achsen">Wagenzugachsen (optional)</label>
+          <input type="text" id="b408-wagen-achsen" placeholder="z. B. 100" inputmode="numeric" enterkeyhint="next" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('b408-wagen-p').focus();}">
+        </div>
+
+        <div class="form-group">
+          <label for="b408-wagen-p">Bremsgewicht Wagenzug P (t)</label>
+          <input type="text" id="b408-wagen-p" placeholder="z. B. 820" inputmode="numeric" enterkeyhint="next" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('b408-wagen-g').focus();}">
+        </div>
+
+        <div class="form-group">
+          <label for="b408-wagen-g">Bremsgewicht Wagenzug G (t)</label>
+          <input type="text" id="b408-wagen-g" placeholder="z. B. 150" inputmode="numeric" enterkeyhint="done" onkeydown="if(event.key==='Enter')this.blur()">
+        </div>
+
+        <label style="display: block; margin-bottom: 6px;">Methode für Längenabzug</label>
+        <div class="rule-switcher">
           <button id="b408-rule-ril" class="rule-btn active" onclick="b408SetRuleMode('RIL')">Ril 408</button>
           <button id="b408-rule-evu" class="rule-btn" onclick="b408SetRuleMode('EVU')">BRW-EVU</button>
         </div>
+      </div>
+
+      <button class="calc-btn" onclick="b408CalculateBrakes()">BREMSEN BERECHNEN</button>
+
+      <div id="b408-result-card" class="result-card">
+        <div class="result-title">Vorhandene Bremshundertstel</div>
+        <div id="b408-res-prozent" class="result-main">0 %</div>
 
         <table class="bz-table">
           <colgroup><col style="width:34%"><col style="width:33%"><col style="width:33%"></colgroup>
           <tr><th><small>Sp. 4</small>Wagenzug</th><th><small>Sp. 5</small>Tfz</th><th><small>Sp. 6</small>Gesamt</th></tr>
           <tr><td class="h" colspan="3">Gewicht [t]</td></tr>
-          <tr>
-            <td><input class="bz-in" type="text" id="b408-wagen-gewicht" inputmode="numeric" oninput="b408AutoCheckMass()" enterkeyhint="next" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('b408-wagen-laenge').focus();}"></td>
-            <td class="c" id="bz-g5">–</td><td class="c" id="bz-g6">–</td>
-          </tr>
-          <tr><td class="h" colspan="3">Länge [m]</td></tr>
-          <tr>
-            <td><input class="bz-in" type="text" id="b408-wagen-laenge" inputmode="decimal" oninput="b408Update()" enterkeyhint="next" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('b408-wagen-achsen').focus();}"></td>
-            <td class="c" id="bz-l5">–</td><td class="c" id="bz-l6">–</td>
-          </tr>
-          <tr><td class="h" colspan="3">Achsen</td></tr>
-          <tr>
-            <td><input class="bz-in" type="text" id="b408-wagen-achsen" inputmode="numeric" oninput="b408Update()" enterkeyhint="next" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('b408-wagen-g').focus();}"></td>
-            <td class="c" id="bz-a5">–</td><td class="c" id="bz-a6">–</td>
-          </tr>
-          <tr><td class="h" colspan="3">Bremsgewicht Wagenzug [t]: G | P</td></tr>
-          <tr>
-            <td><input class="bz-in" type="text" id="b408-wagen-g" placeholder="G" inputmode="numeric" oninput="b408Update()" enterkeyhint="next" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('b408-wagen-p').focus();}"></td>
-            <td><input class="bz-in" type="text" id="b408-wagen-p" placeholder="P" inputmode="numeric" oninput="b408Update()" enterkeyhint="done" onkeydown="if(event.key==='Enter')this.blur()"></td>
-            <td class="x"></td>
-          </tr>
-          <tr><td class="h" colspan="3">Wirksames Bremsgewicht [t]</td></tr>
+          <tr><td class="c" id="bz-g4">–</td><td class="c" id="bz-g5">–</td><td class="c" id="bz-g6">–</td></tr>
+          <tr><td class="h" colspan="3">Bremsgewicht [t]</td></tr>
           <tr><td class="c" id="bz-b4">–</td><td class="c" id="bz-b5">–</td><td class="c" id="bz-b6">–</td></tr>
-          <tr><td class="r" colspan="3"><div><span>Vorhandene Bremshundertstel</span><b id="b408-res-prozent" class="bz-main">–</b></div></td></tr>
+          <tr><td class="h" colspan="3">Achsen</td></tr>
+          <tr><td class="c" id="bz-a4">–</td><td class="c" id="bz-a5">–</td><td class="c" id="bz-a6">–</td></tr>
+          <tr><td class="h" colspan="3">Länge [m]</td></tr>
+          <tr><td class="c" id="bz-l4">–</td><td class="c" id="bz-l5">–</td><td class="c" id="bz-l6">–</td></tr>
           <tr><td class="r" colspan="3"><div><span>Erforderlich gebremste Achsen</span><b id="bz-erf">–</b></div></td></tr>
         </table>
-        <div class="result-longabzug" id="b408-res-abzug-row" style="display:none;"></div>
-      </div>
 
-      <button class="calc-btn" onclick="b408CalculateBrakes()">BREMSEN BERECHNEN</button>
+        <div class="result-longabzug" id="b408-res-abzug-row"></div>
+      </div>
     </div>
 
     <!-- Modul 4: Betriebsstellen-Suche (Ril 100) -->
@@ -1516,7 +1528,7 @@
         document.getElementById('b408-wagen-achsen').value = '';
         b408Loks = [];
         b408AddLok();
-        b408Update();
+        document.getElementById('b408-result-card').classList.remove('visible');
       } else if (name === 'bst') {
         document.getElementById('bst-search').value = '';
         bstLandFilter = 'ALL';
@@ -2032,7 +2044,6 @@
 
       document.getElementById("b408-rule-ril").classList.toggle("active", mode === "RIL");
       document.getElementById("b408-rule-evu").classList.toggle("active", mode === "EVU");
-      b408Update();
     }
 
     function b408AddLok() {
@@ -2081,7 +2092,6 @@
       const lok = b408Loks.find(l => l.id === id);
       if (lok) {
         lok.mass = num(massValue) || 0;
-        b408Update();
       }
     }
 
@@ -2154,7 +2164,6 @@
       dotsEl.innerHTML = b408Loks.map((_, i) => `<span class="lok-dot ${i === b408LastActiveIndex ? 'active' : ''}"></span>`).join('');
 
       document.getElementById("b408-lok-count").innerText = `${b408Loks.length} / 3`;
-      b408Update();
     }
 
     // Verfolgt, welche Lok-Karte gerade im sichtbaren Bereich des Karussells ist,
@@ -2190,14 +2199,11 @@
       b408RenderLoks();
     }
 
-    // Reine Berechnung (ohne Anzeige). Liefert alle Zwischenwerte; "ergebnis" ist null,
-    // solange Gewicht oder Wagenzuglänge fehlen.
-    function b408Compute() {
+    function b408CalculateBrakes() {
       const wagenGewicht = Math.ceil(num(document.getElementById("b408-wagen-gewicht").value) || 0);
       const wagenLaengeInput = num(document.getElementById("b408-wagen-laenge").value) || 0;
       const wagenP = Math.floor(num(document.getElementById("b408-wagen-p").value) || 0);
       const wagenG = Math.floor(num(document.getElementById("b408-wagen-g").value) || 0);
-      const wagenAchsen = Math.floor(num(document.getElementById("b408-wagen-achsen").value) || 0);
 
       // Grundsatz: Längen nach OBEN runden
       const wagenLaenge = Math.ceil(wagenLaengeInput);
@@ -2227,11 +2233,15 @@
       const gesamtMasse = wagenGewicht + lokGewichtGesamt;
       const gesamtLaenge = wagenLaenge + lokLuepGesamt;
 
-      const out = { wagenGewicht, wagenLaengeInput, wagenLaenge, wagenAchsen,
-                    lokGewichtGesamt, lokLuepGesamt, lokAchsenGesamt,
-                    gesamtMasse, gesamtLaenge, ergebnis: null };
+      if (gesamtMasse === 0) {
+        alert("Bitte gib ein gültiges Wagenzuggewicht ein.");
+        return;
+      }
 
-      if (wagenGewicht === 0 || wagenLaengeInput === 0) return out;
+      if (wagenLaengeInput === 0) {
+        alert("Bitte gib die Wagenzuglänge ein. Ohne sie kann der Längenabzug nicht korrekt berechnet werden.");
+        return;
+      }
 
       const isReinerGZug = (wagenP === 0 && wagenG > 0 && allLoksInG);
 
@@ -2263,8 +2273,8 @@
 
         const laengenFaktor = (100 - laengenAbzugProzent) / 100;
 
-        // P-Anteile: Wagenzug und Loks getrennt abgezogen, damit sich die
-        // Aufschlüsselung Wagenzug/Loks sauber ausgeben lässt.
+        // P-Anteile: Wagenzug und Loks getrennt abgezogen (statt vorher zusammengezählt),
+        // damit sich die Aufschlüsselung Wagenzug/Loks unten sauber ausgeben lässt.
         const wagenPEffektiv = Math.floor(wagenP * laengenFaktor);
         const lokPEffektiv = Math.floor(lokBremsP_R * laengenFaktor);
 
@@ -2278,58 +2288,33 @@
         hatGAnteil = (wagenG > 0 || lokBremsG_Raw > 0);
       }
 
-      out.ergebnis = {
-        isReinerGZug, laengenAbzugProzent, hatGAnteil,
-        wagenBremsEffektiv, lokBremsEffektiv, wirksamesBremsgewicht,
-        bremsProzent: Math.floor((wirksamesBremsgewicht / gesamtMasse) * 100)
-      };
-      return out;
-    }
+      const bremsProzent = Math.floor((wirksamesBremsgewicht / gesamtMasse) * 100);
 
-    // Aktualisiert die Bremszettel-Tabelle live bei jeder Eingabe.
-    function b408Update() {
-      if (!document.getElementById("bz-g6")) return;
-      const r = b408Compute();
+      document.getElementById("b408-res-prozent").innerText = `${bremsProzent} %`;
+      const wagenAchsenRaw = document.getElementById("b408-wagen-achsen").value.trim();
+      const wagenAchsen = Math.floor(num(wagenAchsenRaw) || 0);
+      const hatAchsen = wagenAchsenRaw !== "";
       const set = (id, v) => { document.getElementById(id).innerText = v; };
-      const hasG = document.getElementById("b408-wagen-gewicht").value.trim() !== "";
-      const hasA = document.getElementById("b408-wagen-achsen").value.trim() !== "";
-      const hasL = document.getElementById("b408-wagen-laenge").value.trim() !== "";
+      set("bz-g4", wagenGewicht);      set("bz-g5", lokGewichtGesamt);  set("bz-g6", gesamtMasse);
+      set("bz-b4", wagenBremsEffektiv); set("bz-b5", lokBremsEffektiv);  set("bz-b6", wirksamesBremsgewicht);
+      set("bz-a4", hatAchsen ? wagenAchsen : "–");
+      set("bz-a5", lokAchsenGesamt);
+      set("bz-a6", hatAchsen ? (wagenAchsen + lokAchsenGesamt) : "–");
+      set("bz-l4", wagenLaenge);       set("bz-l5", lokLuepGesamt);     set("bz-l6", gesamtLaenge);
+      set("bz-erf", hatAchsen ? Math.ceil(wagenAchsen * 9 / 10) : "–");
 
-      set("bz-g5", r.lokGewichtGesamt);
-      set("bz-g6", hasG ? r.gesamtMasse : "–");
-      set("bz-a5", r.lokAchsenGesamt);
-      set("bz-a6", hasA ? (r.wagenAchsen + r.lokAchsenGesamt) : "–");
-      set("bz-l5", r.lokLuepGesamt);
-      set("bz-l6", hasL ? r.gesamtLaenge : "–");
-      set("bz-erf", hasA ? Math.ceil(r.wagenAchsen * 9 / 10) : "–");
-
-      const e = r.ergebnis;
-      set("bz-b4", e ? e.wagenBremsEffektiv : "–");
-      set("bz-b5", e ? e.lokBremsEffektiv : "–");
-      set("bz-b6", e ? e.wirksamesBremsgewicht : "–");
-      set("b408-res-prozent", e ? `${e.bremsProzent} %` : "–");
-
-      // Abzüge-Zeile: G ist immer pauschal 25%, Länge ist dynamisch
+      // Abzüge-Zeile: G ist immer pauschal 25%, Länge ist dynamisch — beide
+      // parallel formatiert (Wert zuerst, dann Kennzeichen in Klammern).
       const abzugRow = document.getElementById("b408-res-abzug-row");
       const teile = [];
-      if (e && e.hatGAnteil) teile.push("25 % (G)");
-      if (e && !e.isReinerGZug) teile.push(`${e.laengenAbzugProzent} % Länge (P)`);
+      if (hatGAnteil) teile.push("25 % (G)");
+      if (!isReinerGZug) teile.push(`${laengenAbzugProzent} % Länge (P)`);
       abzugRow.innerText = teile.length ? `Abzüge: ${teile.join(" · ")}` : "";
       abzugRow.style.display = teile.length ? "block" : "none";
-    }
 
-    function b408CalculateBrakes() {
-      const r = b408Compute();
-      if (r.wagenGewicht === 0 && r.gesamtMasse === 0) {
-        alert("Bitte gib ein gültiges Wagenzuggewicht ein.");
-        return;
-      }
-      if (r.wagenLaengeInput === 0) {
-        alert("Bitte gib die Wagenzuglänge ein. Ohne sie kann der Längenabzug nicht korrekt berechnet werden.");
-        return;
-      }
-      b408Update();
-      document.getElementById("b408-res-prozent").scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const resultCard = document.getElementById("b408-result-card");
+      resultCard.classList.add("visible");
+      resultCard.scrollIntoView({ behavior: 'smooth' });
     }
 
     // ===== Modul 4: Betriebsstellen-Suche (Ril 100 + ÖBB) =====
