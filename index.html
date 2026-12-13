@@ -3007,7 +3007,7 @@
         const abschn = (von || bis) ? `${bstEscapeHtml(von || '…')} – ${bstEscapeHtml(bis || '…')}` : '';
         const kopf = [p === null ? 'Mehrere Werte' : String(p).replace('.', ',') + ' ‰'];
         return `<div style="padding: 6px 0; border-top: 1px solid var(--border, #ddd); font-size: 0.85rem;">
-          <div><strong>${kopf[0]}</strong>${flag ? ' <span title="Bei der automatischen Auswertung auffällig – bitte im Streckenbuch prüfen">(prüfen)</span>' : ''} · ${bstEscapeHtml(gleis || 'Gleisangabe fehlt')}${(p !== null && text) ? ' · ' + bstEscapeHtml(text) : ''}</div>
+          <div><strong>${bstEscapeHtml(gleis || 'Gleisangabe fehlt')}</strong> · ${kopf[0]}${flag ? ' <span title="Bei der automatischen Auswertung auffällig – bitte im Streckenbuch prüfen">(prüfen)</span>' : ''}${(p !== null && text) ? ' · ' + bstEscapeHtml(text) : ''}</div>
           ${abschn ? `<div style="opacity: 0.8;">${abschn}</div>` : ''}
           ${(p === null && text) ? `<div>Original: ${bstEscapeHtml(text)}</div>` : ''}
         </div>`;
