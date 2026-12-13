@@ -1006,6 +1006,23 @@
       margin-bottom: 10px;
     }
 
+    .fb-done-btn {
+      width: 100%;
+      padding: 16px;
+      margin: 4px 0 12px;
+      background-color: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+
+    .fb-done-btn:active {
+      opacity: 0.9;
+    }
+
     .fb-edit-link {
       font-size: 0.75rem;
       color: var(--text-muted);
@@ -1331,9 +1348,10 @@
         </div>
 
         <div id="fb-edit-link-wrap" style="text-align: right; margin-top: -6px; margin-bottom: 10px; display: none;">
-          <span id="fb-collapse-link" class="fb-edit-link" style="margin-right: 14px; display: none;" onclick="fbCollapseCurrentShift()">✓ Fertig</span>
           <span class="fb-edit-link" onclick="fbOpenEdit()">✏️ Bearbeiten</span>
         </div>
+
+        <button id="fb-collapse-btn" class="fb-done-btn" style="display: none;" onclick="fbCollapseCurrentShift()">✓ Fertig</button>
 
         <div class="fb-footer-actions">
           <button class="btn-add" onclick="fbExportShift(null)">📄 Aktuelle Fahrt exportieren (.txt)</button>
@@ -3673,8 +3691,8 @@
       const routeEl = document.getElementById('fb-route');
       document.getElementById('fb-edit-link-wrap').style.display =
         (currentShift && currentShift.entries.length > 1) ? 'block' : 'none';
-      document.getElementById('fb-collapse-link').style.display =
-        (currentShift && !currentShift.open) ? 'inline' : 'none';
+      document.getElementById('fb-collapse-btn').style.display =
+        (currentShift && !currentShift.open) ? 'block' : 'none';
       if (!currentShift || (currentShift.segments.length === 0 && !currentShift.open)) {
         logEl.innerHTML = '<div class="bst-empty">Noch keine abgeschlossenen Abschnitte.</div>';
         document.getElementById('fb-totals').textContent = '';
