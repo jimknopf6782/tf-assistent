@@ -3023,6 +3023,7 @@
       // Nur Seiten mit Streckennummer (die übrigen sind Querverweise); gibt es keine, alle zeigen.
       const mitStrecke = rows.filter(r => r[2]);
       const list = mitStrecke.length ? mitStrecke : rows;
+      const strecken = [...new Set(mitStrecke.map(r => r[2]))];
       const seen = new Set();
       const pages = [];
       list.forEach(r => {
@@ -3030,11 +3031,12 @@
         if (seen.has(key)) return;
         seen.add(key);
         const seite = r[3] ? 'S. ' + r[3] + (String(r[4]) !== String(r[3]) ? ' (PDF-S. ' + r[4] + ')' : '') : 'PDF-S. ' + r[4];
-        pages.push(`${bstEscapeHtml(r[1].replace('_', ' '))}${r[2] ? ', Str. ' + bstEscapeHtml(r[2]) : ''}, ${seite}`);
+        pages.push(`${bstEscapeHtml(r[1].replace('_', ' '))}${(r[2] && strecken.length > 1) ? ', Str. ' + bstEscapeHtml(r[2]) : ''}, ${seite}`);
       });
       const shown = pages.slice(0, 5);
       return `<div style="margin: 8px 0 0; font-size: 0.85rem;">
         ${tels.length ? `<div><strong>Telefon (Langwahl):</strong> ${tels.map(bstEscapeHtml).join(' · ')}</div>` : ''}
+        ${strecken.length ? `<div><strong>Strecke:</strong> ${strecken.map(bstEscapeHtml).join(' · ')}</div>` : ''}
         <div><strong>Streckenbuch:</strong> ${shown.join(' · ')}${pages.length > shown.length ? ` · +${pages.length - shown.length} weitere` : ''}</div>
       </div>`;
     }
