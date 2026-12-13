@@ -2968,7 +2968,9 @@
     // Treffer, wenn es viele Teiltreffer gibt. Array.sort ist stabil.
     // Link zum Bahnhofsplan (DB InfraGO, über trassenfinder.de) — nur für deutsche Betriebsstellen.
     function bstPlanLink(code, land) {
-      if (land !== 'DE' || !code) return '';
+      if (!code) return '';
+      if (land === 'AT') return `<div class="bst-neig" data-code="${bstEscapeHtml(String(code))}" data-land="AT"></div>`;
+      if (land !== 'DE') return '';
       return `<a class="btn-add" style="display: block; width: auto; margin: 8px 0 0; padding: 8px 12px; text-align: center; text-decoration: none; font-size: 0.9rem;" href="https://trassenfinder.de/apn/${encodeURIComponent(String(code).trim())}" target="_blank" rel="noopener noreferrer">Bahnhofsplan anzeigen</a><div class="bst-neig" data-code="${bstEscapeHtml(String(code))}"></div>`;
     }
 
@@ -2984,11 +2986,22 @@
       }
       return bstNeigPromise;
     }
+    let bstNeigAtData = null, bstNeigAtPromise = null;
+    function bstNeigAtLoad() {
+      if (bstNeigAtData) return Promise.resolve(bstNeigAtData);
+      if (!bstNeigAtPromise) {
+        bstNeigAtPromise = fetch('data/neigungen-at.json')
+          .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+          .then(j => (bstNeigAtData = j))
+          .catch(() => { bstNeigAtPromise = null; return null; });
+      }
+      return bstNeigAtPromise;
+    }
     function bstNeigFmtDate(iso) {
       const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
       return m ? `${m[3]}.${m[2]}.${m[1]}` : (iso || '');
     }
-    function bstNeigHtml(rows, quellen) {
+    function bstNeigHtml(rows, quellen, land) {
       const items = rows.map(r => {
         const [gleis, von, bis, p, text, flag] = r;
         const abschn = (von || bis) ? `${bstEscapeHtml(von || '…')} – ${bstEscapeHtml(bis || '…')}` : '';
@@ -3002,7 +3015,7 @@
       return `<details style="margin: 8px 0 0;">
         <summary style="cursor: pointer; padding: 8px 12px; font-size: 0.9rem;">Neigungen (${rows.length})</summary>
         <div style="padding: 4px 4px 0;">
-          <div style="font-size: 0.8rem; opacity: 0.8; padding-bottom: 6px;">Automatisch aus den Streckenbüchern ausgelesen, nicht fachlich geprüft. Maßgebend sind die Originalunterlagen. Richtungsangaben (steigt/fällt) wie im Original.</div>
+          <div style="font-size: 0.8rem; opacity: 0.8; padding-bottom: 6px;">${land === 'AT' ? 'Aus den ÖBB-Neigungsverhältnissen (D-Log) automatisch übernommen, alle Werte auch unter 2,5 ‰, nicht fachlich geprüft. Maßgebend sind die Originalunterlagen. Angaben wie im Original.' : 'Automatisch aus den Streckenbüchern ausgelesen, nicht fachlich geprüft. Maßgebend sind die Originalunterlagen. Richtungsangaben (steigt/fällt) wie im Original.'}</div>
           ${items}
         </div>
       </details>`;
@@ -3053,21 +3066,26 @@
         const offTxt = Object.keys(byOff).filter(o => +o > 0).sort((a, b) => a - b)
           .map(o => `${byOff[o].join(', ')}: +${o}`).join(' · ');
         if (offTxt) {
-          const n = document.createElement('div');
+          let n = document.getElementById('bst-sb-offnote');
+          if (!n) { n = document.createElement('div'); n.id = 'bst-sb-offnote'; el.parentNode.appendChild(n); }
           n.textContent = 'S. = gedruckte Seitenzahl im Buch. Im PDF-Viewer entsprechend weiterblättern (' + offTxt + ').';
-          el.parentNode.appendChild(n);
         }
       });
     }
     function bstNeigFill(container) {
       const slots = container.querySelectorAll('.bst-neig[data-code]');
       if (!slots.length) return;
-      Promise.all([bstNeigLoad(), bstSbLoad()]).then(([data, sb]) => {
+      Promise.all([bstNeigLoad(), bstSbLoad(), bstNeigAtLoad()]).then(([data, sb, dataAt]) => {
         slots.forEach(el => {
           if (!el.isConnected || el.dataset.filled) return;
           const code = el.dataset.code;
           el.dataset.filled = '1';
           let html = '';
+          if (el.dataset.land === 'AT') {
+            const arows = dataAt && dataAt.d[code];
+            if (arows && arows.length) el.innerHTML = bstNeigHtml(arows, dataAt.q, 'AT');
+            return;
+          }
           const srows = sb && (sb.d[code] || sb.d[code.trim()]);
           if (srows && srows.length) html += bstSbHtml(srows, sb);
           const rows = data && (data.d[code] || data.d[code.trim()]);
